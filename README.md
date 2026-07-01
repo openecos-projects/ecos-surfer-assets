@@ -1,19 +1,70 @@
-# ECOS Surfer Assets
+# ECOS Resource Assets
 
-This repository hosts ECOS Studio compatible web assets for the Surfer waveform
-viewer. ECOS Studio downloads these release assets through the Resource Manager
-and serves them locally for offline waveform viewing.
+This repository hosts release artifacts consumed by the ECOS Studio Resource
+Manager. It is an asset distribution repository, not the source repository for
+the projects listed below.
 
-This repository is not the upstream Surfer source tree. It only publishes the
-web asset archives consumed by ECOS Studio.
+ECOS Studio downloads these files from GitHub Releases, verifies them with the
+matching `.sha256` sidecar file, and installs them into the user's local ECOS
+Studio resource directory.
 
-## License
+## Published Assets
 
-Surfer is licensed under the EUPL-1.2 license. The bundled Surfer web assets are
-redistributed under the same license.
+| Release tag | Asset | Source project | License |
+| --- | --- | --- | --- |
+| `surfer-latest` | `surfer-latest.zip` | <https://github.com/Luyoung0001/surfer> | EUPL-1.2 |
+| `ecc-fe-latest` | `ecc-fe-latest.tar.gz` | <https://github.com/openecos-projects/ecc-fe> | Apache-2.0 for ECC-FE; bundled third-party files keep their own licenses |
+| `ecc-fe-soc-ysyx-am-latest` | `ecc-fe-soc-ysyx-am-latest.tar.gz` | <https://github.com/openecos-projects/ecc-fe> | Apache-2.0 for ECC-FE; bundled third-party files keep their own licenses |
 
-Upstream project:
+The `*-latest` release tags are mutable. They are updated by CI whenever the
+corresponding source project publishes a new resource package.
+
+## Integrity Files
+
+Each downloadable archive should have a matching SHA-256 file in the same
+release:
 
 ```text
-https://gitlab.com/surfer-project/surfer
+<archive-name>.sha256
 ```
+
+The sidecar file contains the expected digest for the archive. ECOS Studio uses
+it to detect updates and to verify that a downloaded archive is complete and
+unchanged before installation.
+
+Some releases may also include a metadata file:
+
+```text
+<archive-name-without-extension>.metadata.json
+```
+
+Metadata files record useful build information such as the source commit,
+archive size, build time, and SHA-256 digest.
+
+## Licensing
+
+This repository is only a release-asset host. The license for each downloadable
+asset is inherited from the corresponding upstream source project and from any
+third-party components bundled inside that asset.
+
+- Surfer web assets are redistributed under the EUPL-1.2 license. The top-level
+  `LICENSE` file in this repository contains the EUPL-1.2 text for those assets.
+- ECC-FE packages are generated from `openecos-projects/ecc-fe`, whose top-level
+  project license is Apache-2.0. Files bundled from third-party projects remain
+  under their original licenses.
+
+Users and downstream redistributors should inspect the source project and the
+license files included inside each archive when they redistribute or modify an
+asset.
+
+## Source Repositories
+
+- Surfer asset build source: <https://github.com/Luyoung0001/surfer>
+- ECC-FE source: <https://github.com/openecos-projects/ecc-fe>
+- ECOS Studio Resource Manager: <https://github.com/openecos-projects/ecos-studio>
+
+## Maintainers
+
+Do not commit large binary assets directly to this repository. Publish resource
+archives as GitHub Release assets and keep this repository limited to metadata,
+documentation, and license information.
