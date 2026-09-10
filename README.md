@@ -15,6 +15,7 @@ Studio resource directory.
 | `surfer-latest` | `surfer-latest.zip` | <https://github.com/Luyoung0001/surfer> | EUPL-1.2 |
 | `ecc-fe-latest` | `ecc-fe-latest.tar.gz` | <https://github.com/openecos-projects/ecc-fe> | Apache-2.0 for ECC-FE; bundled third-party files keep their own licenses |
 | `ecc-fe-soc-ysyx-am-latest` | `ecc-fe-soc-ysyx-am-latest.tar.gz` | <https://github.com/openecos-projects/ecc-fe> | Apache-2.0 for ECC-FE; bundled third-party files keep their own licenses |
+| `kepler-formal-v1.0.0` | `kepler-formal-1.0.0-linux-x86_64.tar.gz` | <https://github.com/keplertech/kepler-formal> (pinned commit, built by the `kepler-formal` workflow here) | GPL-3.0-only for kepler-formal and bundled naja components; see LICENSE.rst inside the archive |
 
 The `*-latest` release tags are mutable. They are updated by CI whenever the
 corresponding source project publishes a new resource package.
@@ -52,6 +53,10 @@ third-party components bundled inside that asset.
 - ECC-FE packages are generated from `openecos-projects/ecc-fe`, whose top-level
   project license is Apache-2.0. Files bundled from third-party projects remain
   under their original licenses.
+- kepler-formal archives are built from `keplertech/kepler-formal` (GPL-3.0-only)
+  and bundle its naja third-party components. ECOS Studio invokes the
+  `kepler-formal` executable as a separate process; each archive carries the
+  upstream LICENSE.rst.
 
 Users and downstream redistributors should inspect the source project and the
 license files included inside each archive when they redistribute or modify an

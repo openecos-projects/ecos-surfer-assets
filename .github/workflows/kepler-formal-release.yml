@@ -1,0 +1,90 @@
+name: kepler-formal
+
+# Build and publish the kepler-formal LEC engine consumed by the ECOS Studio
+# Resource Manager. Upstream (keplertech/kepler-formal) has no tagged release
+# yet; this job builds from a pinned commit until one exists, after which the
+# registry entry switches to the upstream release URL.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Asset version (matches the upstream CMake project version)'
+        required: true
+        default: '1.0.0'
+      pin:
+        description: 'keplertech/kepler-formal commit to build from'
+        required: true
+        default: '11d8ac4'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 180
+    steps:
+      - name: Checkout kepler-formal at the pinned commit
+        uses: actions/checkout@v4
+        with:
+          repository: keplertech/kepler-formal
+          ref: ${{ inputs.pin }}
+          submodules: recursive
+          fetch-depth: 1
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            g++ cmake ninja-build bison flex pkg-config patchelf \
+            libtbb-dev libboost-iostreams-dev zlib1g-dev
+
+      # Ubuntu's libcapnp-dev has no static libraries and an old Cap'n Proto;
+      # build 1.1.0 statically so KEPLER_STATIC picks it up.
+      - name: Build Cap'n Proto 1.1.0 (static)
+        run: |
+          git clone --depth 1 --branch v1.1.0 https://github.com/capnproto/capnproto.git /tmp/capnproto
+          cmake -S /tmp/capnproto -B /tmp/capnproto-build -GNinja \
+            -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF -DBUILD_SHARED_LIBS=OFF
+          cmake --build /tmp/capnproto-build -j "$(nproc)"
+          sudo cmake --install /tmp/capnproto-build
+
+      - name: Build kepler-formal
+        run: |
+          cmake -B build -GNinja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DPYTHON_INTERFACE=OFF \
+            -DENABLE_UNIT_TESTS=OFF \
+            -DKEPLER_STATIC=ON \
+            -DCMAKE_CXX_STANDARD=20
+          cmake --build build -j "$(nproc)"
+
+      - name: Package release asset
+        run: |
+          bash scripts/package-kepler-formal.sh \
+            build "${{ inputs.version }}" "${{ inputs.pin }}" dist
+
+      - name: Smoke test the packaged asset
+        run: |
+          smoke="$(mktemp -d)"
+          tar -xzf dist/kepler-formal-*-linux-x86_64.tar.gz -C "$smoke" --strip-components=1
+          "$smoke/kepler-formal" --help > /dev/null
+          if ldd "$smoke/bin/kepler-formal" | grep -q 'not found'; then
+            echo '::error::packaged kepler-formal has unresolved shared libraries'
+            ldd "$smoke/bin/kepler-formal"
+            exit 1
+          fi
+
+      - name: Publish GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: kepler-formal-v${{ inputs.version }}
+          name: kepler-formal v${{ inputs.version }}
+          body: |
+            Built from keplertech/kepler-formal@${{ inputs.pin }} (no upstream tag yet).
+
+            Layout: root `kepler-formal` wrapper, `bin/kepler-formal`,
+            `lib/` runtime libraries. Set
+            `CHIPCOMPILER_KEPLER_FORMAL_ROOT` to the extracted root for the
+            ECC CLI. License: GPL-3.0-only (see LICENSE.rst inside the archive).
+          files: dist/*
